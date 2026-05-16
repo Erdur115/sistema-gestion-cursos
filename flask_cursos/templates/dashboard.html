@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — CursosOnline{% endblock %}
+
+{% block content %}
+
+<!-- Encabezado personalizado por rol -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold mb-0">
+      <i class="bi bi-grid-1x2 text-primary me-2"></i>Dashboard
+    </h4>
+    <p class="text-muted small mb-0">
+      Hola, <strong>{{ current_user.username }}</strong> —
+      {% if current_user.role == 'admin' %}
+        tienes acceso completo al sistema.
+      {% elif current_user.role == 'teacher' %}
+        puedes gestionar tus cursos desde el menú.
+      {% else %}
+        explora los cursos disponibles.
+      {% endif %}
+    </p>
+  </div>
+
+  {% if current_user.role in ('teacher', 'admin') %}
+  <a href="{{ url_for('main.create_course') }}" class="btn btn-primary btn-sm">
+    <i class="bi bi-plus-lg me-1"></i>Nuevo Curso
+  </a>
+  {% endif %}
+</div>
+
+<!-- Tarjetas de estadísticas -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card text-center p-3">
+      <div class="text-primary fs-2 fw-bold">{{ courses|length }}</div>
+      <div class="text-muted small">Cursos activos</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card text-center p-3">
+      <div class="text-success fs-2 fw-bold">
+        {{ courses | selectattr('category') | list | map(attribute='category') | unique | list | length }}
+      </div>
+      <div class="text-muted small">Categorías</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card text-center p-3">
+      <div class="text-warning fs-2 fw-bold">
+        {{ current_user.role | capitalize }}
+      </div>
+      <div class="text-muted small">Tu rol</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card text-center p-3">
+      <div class="text-info fs-2 fw-bold">
+        {{ courses | selectattr('teacher_id', 'equalto', current_user.id) | list | length
+           if current_user.role != 'student' else '—' }}
+      </div>
+      <div class="text-muted small">Tus cursos</div>
+    </div>
+  </div>
+</div>
+
+<!-- Catálogo de cursos -->
+<h5 class="fw-semibold mb-3">
+  <i class="bi bi-collection text-secondary me-1"></i>Catálogo de Cursos
+</h5>
+
+{% if courses %}
+  <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+    {% for course in courses %}
+    <div class="col">
+      <div class="card h-100">
+        <!-- Cabecera con color según categoría -->
+        <div class="card-header bg-primary bg-opacity-10 border-0">
+          <span class="badge bg-primary me-1">{{ course.category or 'General' }}</span>
+          {% if course.duration %}
+            <span class="badge bg-light text-dark">
+              <i class="bi bi-clock me-1"></i>{{ course.duration }}
+            </span>
+          {% endif %}
+        </div>
+        <div class="card-body">
+          <h6 class="card-title fw-bold">{{ course.title }}</h6>
+          <p class="card-text text-muted small">
+            {{ course.description[:120] ~ '…' if course.description and course.description|length > 120
+               else (course.description or 'Sin descripción.') }}
+          </p>
+        </div>
+        <div class="card-footer bg-transparent border-top-0 d-flex justify-content-between align-items-center">
+          <small class="text-muted">
+            <i class="bi bi-person-circle me-1"></i>{{ course.teacher.username }}
+          </small>
+          <small class="text-muted">
+            {{ course.created_at.strftime('%d/%m/%Y') }}
+          </small>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+{% else %}
+  <div class="text-center py-5">
+    <i class="bi bi-inbox text-muted" style="font-size:3rem;"></i>
+    <p class="text-muted mt-2">No hay cursos disponibles aún.</p>
+    {% if current_user.role in ('teacher','admin') %}
+    <a href="{{ url_for('main.create_course') }}" class="btn btn-outline-primary btn-sm mt-1">
+      Crea el primer curso
+    </a>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ action }} Curso — CursosOnline{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7 col-lg-6">
+
+    <div class="mb-4">
+      <h4 class="fw-bold">
+        <i class="bi bi-{{ 'pencil-square' if action == 'Editar' else 'plus-circle' }}
+              text-primary me-2"></i>{{ action }} Curso
+      </h4>
+      <p class="text-muted small mb-0">
+        {% if action == 'Editar' %}
+          Modifica los campos que desees actualizar.
+        {% else %}
+          Completa la información del nuevo curso.
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="card p-4">
+      <form method="POST" novalidate>
+
+        <div class="mb-3">
+          <label for="title" class="form-label fw-semibold">Título <span class="text-danger">*</span></label>
+          <input type="text" id="title" name="title" class="form-control"
+                 placeholder="Ej. Python para principiantes"
+                 value="{{ course.title if course else '' }}" required />
+        </div>
+
+        <div class="mb-3">
+          <label for="description" class="form-label fw-semibold">Descripción</label>
+          <textarea id="description" name="description" class="form-control" rows="4"
+                    placeholder="Describe el contenido del curso…">{{ course.description if course else '' }}</textarea>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label for="category" class="form-label fw-semibold">Categoría</label>
+            <select id="category" name="category" class="form-select">
+              <option value="">— Sin categoría —</option>
+              {% set cats = ['Programación', 'Diseño', 'Marketing', 'Ciencias de Datos',
+                             'Idiomas', 'Negocios', 'Arte', 'Música', 'Otro'] %}
+              {% for cat in cats %}
+                <option value="{{ cat }}"
+                  {{ 'selected' if course and course.category == cat else '' }}>
+                  {{ cat }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label for="duration" class="form-label fw-semibold">Duración</label>
+            <input type="text" id="duration" name="duration" class="form-control"
+                   placeholder="Ej. 6 semanas / 20 horas"
+                   value="{{ course.duration if course else '' }}" />
+          </div>
+        </div>
+
+        {% if action == 'Editar' %}
+        <div class="mb-4 form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="is_active" name="is_active"
+                 {{ 'checked' if course and course.is_active else '' }} />
+          <label class="form-check-label" for="is_active">Curso activo (visible en el catálogo)</label>
+        </div>
+        {% endif %}
+
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-lg me-1"></i>{{ action }} Curso
+          </button>
+          <a href="{{ url_for('main.manage_courses') }}" class="btn btn-outline-secondary">
+            Cancelar
+          </a>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

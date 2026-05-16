@@ -1,0 +1,8 @@
+PUT http://127.0.0
+Content-Type: application/json
+
+{
+    "titulo": "Curso Avanzado de Flask",
+    "descripcion": "Domina la arquitectura modular y bases de datos relacionales.",
+    "id_profesor": 1
+}

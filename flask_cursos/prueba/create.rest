@@ -1,0 +1,8 @@
+POST http://127.0.0
+Content-Type: application/json
+
+{
+    "titulo": "Curso de Flask y Python",
+    "descripcion": "Aprende a desarrollar aplicaciones web desde cero.",
+    "id_profesor": 1
+}

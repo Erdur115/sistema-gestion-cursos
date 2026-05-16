@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Panel de Administración — CursosOnline{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-4 gap-2">
+  <i class="bi bi-shield-lock-fill text-danger fs-4"></i>
+  <h4 class="fw-bold mb-0">Panel de Administración</h4>
+</div>
+
+<!-- Estadísticas rápidas -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card text-center p-3">
+      <div class="text-primary fw-bold fs-2">{{ users|length }}</div>
+      <div class="text-muted small">Usuarios totales</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card text-center p-3">
+      <div class="text-success fw-bold fs-2">
+        {{ users | selectattr('role','equalto','teacher') | list | length }}
+      </div>
+      <div class="text-muted small">Profesores</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card text-center p-3">
+      <div class="text-warning fw-bold fs-2">
+        {{ users | selectattr('role','equalto','student') | list | length }}
+      </div>
+      <div class="text-muted small">Estudiantes</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card text-center p-3">
+      <div class="text-info fw-bold fs-2">{{ courses|length }}</div>
+      <div class="text-muted small">Cursos</div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabla de usuarios -->
+<h5 class="fw-semibold mb-3">
+  <i class="bi bi-people-fill text-secondary me-1"></i>Gestión de Usuarios
+</h5>
+
+<div class="card mb-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>#</th>
+          <th>Usuario</th>
+          <th>Correo</th>
+          <th>Rol actual</th>
+          <th>Registrado</th>
+          <th>Cursos</th>
+          <th class="text-end">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for user in users %}
+        <tr {% if user.id == current_user.id %}class="table-active"{% endif %}>
+          <td class="text-muted">{{ loop.index }}</td>
+          <td class="fw-semibold">
+            {{ user.username }}
+            {% if user.id == current_user.id %}
+              <span class="badge bg-secondary ms-1" style="font-size:.65rem;">tú</span>
+            {% endif %}
+          </td>
+          <td class="text-muted small">{{ user.email }}</td>
+          <td>
+            <span class="badge
+              {% if user.role == 'admin' %}bg-danger
+              {% elif user.role == 'teacher' %}bg-warning text-dark
+              {% else %}bg-secondary{% endif %}">
+              {{ user.role }}
+            </span>
+          </td>
+          <td class="text-muted small">{{ user.created_at.strftime('%d/%m/%Y') }}</td>
+          <td class="text-muted small">{{ user.courses.count() }}</td>
+          <td class="text-end">
+            {% if user.id != current_user.id %}
+            <!-- Cambiar rol -->
+            <form method="POST"
+                  action="{{ url_for('main.change_role', user_id=user.id) }}"
+                  class="d-inline-flex gap-1">
+              <select name="role" class="form-select form-select-sm" style="width:110px;">
+                <option value="student"  {{ 'selected' if user.role == 'student' }}>Estudiante</option>
+                <option value="teacher"  {{ 'selected' if user.role == 'teacher' }}>Profesor</option>
+                <option value="admin"    {{ 'selected' if user.role == 'admin' }}>Admin</option>
+              </select>
+              <button type="submit" class="btn btn-outline-primary btn-sm"
+                      title="Cambiar rol">
+                <i class="bi bi-arrow-repeat"></i>
+              </button>
+            </form>
+
+            <!-- Eliminar usuario -->
+            <button class="btn btn-outline-danger btn-sm ms-1"
+                    data-bs-toggle="modal"
+                    data-bs-target="#delUserModal{{ user.id }}"
+                    title="Eliminar usuario">
+              <i class="bi bi-trash"></i>
+            </button>
+            {% else %}
+              <span class="text-muted small">—</span>
+            {% endif %}
+          </td>
+        </tr>
+
+        <!-- Modal eliminar usuario -->
+        {% if user.id != current_user.id %}
+        <div class="modal fade" id="delUserModal{{ user.id }}" tabindex="-1">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+              <div class="modal-header border-0">
+                <h5 class="modal-title">¿Eliminar usuario?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body text-muted">
+                Eliminarás a <strong>{{ user.username }}</strong> y todos sus cursos ({{ user.courses.count() }}).
+              </div>
+              <div class="modal-footer border-0">
+                <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <form method="POST"
+                      action="{{ url_for('main.delete_user', user_id=user.id) }}">
+                  <button type="submit" class="btn btn-danger btn-sm">
+                    <i class="bi bi-trash me-1"></i>Sí, eliminar
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Tabla de todos los cursos -->
+<h5 class="fw-semibold mb-3">
+  <i class="bi bi-collection text-secondary me-1"></i>Todos los Cursos
+</h5>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>#</th>
+          <th>Título</th>
+          <th>Profesor</th>
+          <th>Categoría</th>
+          <th>Estado</th>
+          <th>Creado</th>
+          <th class="text-end">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for course in courses %}
+        <tr>
+          <td class="text-muted">{{ loop.index }}</td>
+          <td class="fw-semibold">{{ course.title }}</td>
+          <td class="small">{{ course.teacher.username }}</td>
+          <td>
+            <span class="badge bg-primary bg-opacity-10 text-primary">
+              {{ course.category or '—' }}
+            </span>
+          </td>
+          <td>
+            {% if course.is_active %}
+              <span class="badge bg-success">Activo</span>
+            {% else %}
+              <span class="badge bg-secondary">Inactivo</span>
+            {% endif %}
+          </td>
+          <td class="text-muted small">{{ course.created_at.strftime('%d/%m/%Y') }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('main.edit_course', course_id=course.id) }}"
+               class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-pencil"></i>
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
